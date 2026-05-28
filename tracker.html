@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Practice">
+<title>Daily Practice</title>
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #222226;
+    --border: #2e2e32;
+    --text: #e8e4dc;
+    --muted: #999;
+    --gold: #c9a96e;
+    --gold-dim: #8a6a3a;
+    --blue: #7eb8f0;
+    --blue-dim: #2a6090;
+    --blue-bg: #162030;
+    --blue-border: #253a55;
+    --blue-label: #7090b0;
+    --green: #7ec98a;
+    --red: #e07070;
+    --safe-top: env(safe-area-inset-top, 44px);
+    --safe-bottom: env(safe-area-inset-bottom, 20px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow-x: hidden;
+  }
+  .safe-top { height: var(--safe-top); background: var(--bg); position: fixed; top: 0; left: 0; right: 0; z-index: 100; }
+  .header {
+    position: sticky; top: var(--safe-top); z-index: 99;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    padding: 14px 20px 0;
+  }
+  .header-label { font-size: 11px; letter-spacing: 3px; color: var(--muted); margin-bottom: 10px; }
+  .tabs { display: flex; }
+  .tab {
+    background: none; border: none; cursor: pointer;
+    padding: 10px 20px; font-size: 14px;
+    font-family: inherit; letter-spacing: 1px;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+    color: var(--muted);
+  }
+  .tab.active { color: var(--text); border-bottom-color: var(--gold); }
+  .tab.active.blue { border-bottom-color: var(--blue); }
+  .content { padding-top: calc(var(--safe-top) + 66px); padding-bottom: calc(var(--safe-bottom) + 40px); }
+
+  /* ── SHARED LABEL ── */
+  .lbl { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 10px; }
+  .lbl-blue { font-size: 13px; font-weight: 500; color: var(--blue-label); margin-bottom: 10px; }
+
+  /* ── MEDITATION ── */
+  .med-content { padding: 24px 20px; }
+  .countdown-label { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+  .countdown-num { font-size: 48px; font-weight: 300; color: var(--gold); letter-spacing: -2px; line-height: 1; }
+  .countdown-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .prog-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+  .bar-bg { height: 6px; background: #28282c; border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+  .bar-fill.gold { background: linear-gradient(90deg, var(--gold-dim), var(--gold)); }
+  .bar-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+  .cards { display: flex; gap: 12px; margin: 20px 0; }
+  .card { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .card-label { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+  .week-dots { display: flex; gap: 4px; flex-wrap: wrap; }
+  .wdot { width: 22px; height: 22px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 9px; transition: all 0.3s; }
+  .wdot.done { background: #c9a96e33; border: 1px solid #c9a96e88; color: var(--gold); }
+  .wdot.todo { background: #28282c; border: 1px solid #3a3a3e; color: #666; }
+  .pace-good { font-size: 13px; color: var(--green); }
+  .pace-behind { font-size: 13px; color: var(--red); }
+  .pace-none { font-size: 13px; color: var(--muted); }
+
+  .today-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+  .today-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .today-label { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .today-val { font-size: 13px; }
+  .today-val.done { color: var(--green); }
+  .today-val.going { color: var(--gold); }
+
+  .input-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+  .timing-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .timing-btn {
+    padding: 8px 14px; border-radius: 20px; border: 1px solid #3a3a3a;
+    background: transparent; color: #888; font-size: 13px;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+  }
+  .timing-btn.sel { border-color: var(--gold); background: #c9a96e18; color: var(--gold); }
+  .date-row { margin-bottom: 14px; }
+  input[type=date] {
+    background: var(--bg); border: 1px solid #3a3a3a; border-radius: 8px;
+    color: var(--text); padding: 9px 12px; font-size: 14px;
+    font-family: inherit; outline: none; width: 100%;
+    -webkit-appearance: none; appearance: none;
+  }
+  input[type=date].blue-date { border-color: var(--blue-border); }
+  .input-row { display: flex; gap: 10px; align-items: center; }
+  input[type=number] {
+    background: var(--bg); border: 1px solid #3a3a3a; border-radius: 8px;
+    color: var(--text); padding: 10px 12px; font-size: 16px;
+    font-family: inherit; outline: none; width: 80px;
+  }
+  input[type=number].blue-input { border-color: var(--blue-border); width: 56px; padding: 8px 10px; font-size: 13px; }
+  .unit { color: var(--muted); font-size: 13px; }
+  .submit-btn {
+    margin-left: auto; padding: 10px 22px; background: var(--gold);
+    border: none; border-radius: 8px; color: var(--bg);
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    font-family: inherit; letter-spacing: 1px;
+  }
+  .msg { margin-top: 10px; font-size: 13px; letter-spacing: 0; }
+
+  .hist-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #2a2a2a; font-size: 13px; }
+  .hist-date { color: var(--muted); }
+  .hist-timing { color: #aaa; }
+  .hist-min { color: var(--gold); }
+
+  /* ── STEPPER ── */
+  .motive-banner {
+    background: linear-gradient(135deg, #162030 0%, #1a2535 100%);
+    border-bottom: 1px solid var(--blue-border);
+    padding: 18px 20px;
+    position: sticky; top: calc(var(--safe-top) + 66px); z-index: 98;
+  }
+  .motive-title { font-size: 11px; letter-spacing: 3px; color: var(--blue-label); margin-bottom: 10px; font-weight: 500; }
+  .motive-line { font-size: 16px; color: var(--blue); letter-spacing: 0; line-height: 1.6; padding-left: 12px; border-left: 2px solid var(--blue); margin-bottom: 8px; }
+  .motive-line.sub { font-size: 14px; color: #6aa0d0; border-left-color: #3a6090; margin-bottom: 0; }
+
+  .step-content { padding: 24px 20px; }
+  .streak-center { text-align: center; margin-bottom: 28px; }
+  .streak-label { font-size: 13px; font-weight: 500; letter-spacing: 2px; color: var(--muted); margin-bottom: 6px; }
+  .streak-num { font-size: 80px; font-weight: 100; color: var(--blue); letter-spacing: -4px; line-height: 1; }
+  .streak-unit { font-size: 14px; color: var(--blue-label); margin-top: 4px; letter-spacing: 1px; }
+
+  .step-cards { display: flex; gap: 12px; margin-bottom: 24px; }
+  .step-card { flex: 1; background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 8px; padding: 14px 16px; text-align: center; }
+  .step-card-label { font-size: 13px; font-weight: 500; color: var(--blue-label); margin-bottom: 6px; }
+  .step-card-val { font-size: 20px; color: var(--blue); font-weight: 300; }
+  .step-card-val span { font-size: 12px; color: var(--blue-label); }
+
+  .chain-box { background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 10px; padding: 16px; margin-bottom: 20px; }
+  .chain-bars { display: flex; gap: 4px; align-items: flex-end; height: 60px; }
+  .chain-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; justify-content: flex-end; }
+  .chain-bar { width: 100%; border-radius: 3px; transition: height 0.3s; min-height: 12px; }
+  .chain-bar.done { background: var(--blue-dim); }
+  .chain-bar.done.istoday { background: var(--blue); }
+  .chain-bar.empty { background: #243040; }
+  .chain-day { font-size: 9px; color: var(--blue-label); }
+  .chain-day.istoday { color: var(--blue); }
+
+  .today-step { border-radius: 10px; padding: 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+  .today-step.done { background: #0a1f10; border: 1px solid #2a6030; }
+  .today-step.todo { background: var(--blue-bg); border: 1px solid var(--blue-border); }
+  .ts-label { font-size: 13px; font-weight: 500; color: var(--blue-label); margin-bottom: 4px; }
+  .ts-val { font-size: 20px; font-weight: 300; }
+  .ts-val.done { color: var(--green); }
+  .ts-val.todo { color: var(--blue); }
+  .ts-remain { font-size: 12px; color: var(--blue-label); }
+
+  .step-input-box { background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 10px; padding: 18px; }
+  .min-btns { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .min-btn {
+    padding: 8px 12px; border-radius: 6px; border: 1px solid var(--blue-border);
+    background: transparent; color: var(--blue-label); font-size: 13px;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+  }
+  .min-btn.sel { border-color: var(--blue); background: #7eb8f018; color: var(--blue); }
+  .step-submit {
+    width: 100%; padding: 12px; background: #1a4a7a; border: none;
+    border-radius: 8px; color: var(--blue); font-size: 14px;
+    font-weight: 700; cursor: pointer; font-family: inherit; letter-spacing: 1px;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="safe-top"></div>
+
+<div class="header">
+  <div class="header-label">DAILY PRACTICE</div>
+  <div class="tabs">
+    <button class="tab active" id="tab-med" onclick="showTab('med')">瞑想</button>
+    <button class="tab" id="tab-step" onclick="showTab('step')">ステッパー</button>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- MEDITATION -->
+  <div id="pane-med" class="med-content">
+    <div style="margin-bottom:24px">
+      <div class="countdown-label">残り</div>
+      <div class="countdown-num" id="remaining-display">—</div>
+      <div class="countdown-sub">完了まで / 目標30時間</div>
+    </div>
+
+    <div style="margin-bottom:24px">
+      <div class="prog-row"><span>達成率</span><span id="pct-display">0%</span></div>
+      <div class="bar-bg"><div class="bar-fill gold" id="main-bar" style="width:0%"></div></div>
+      <div class="bar-labels"><span>0h</span><span id="done-display">0時間00分 完了</span><span>30h</span></div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-label">8週間目標</div>
+        <div class="week-dots" id="week-dots"></div>
+      </div>
+      <div class="card">
+        <div class="card-label">ペース</div>
+        <div id="pace-display" class="pace-none">—</div>
+      </div>
+    </div>
+
+    <div class="today-card">
+      <div class="today-row">
+        <div class="today-label">今日</div>
+        <div class="today-val going" id="today-med-val">0 / 30分</div>
+      </div>
+      <div class="bar-bg" style="height:4px"><div class="bar-fill gold" id="today-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="input-box">
+      <div class="lbl">記録する</div>
+      <div class="timing-row">
+        <button class="timing-btn" onclick="selTiming(this,'勉強前')">勉強前</button>
+        <button class="timing-btn" onclick="selTiming(this,'仕事前')">仕事前</button>
+        <button class="timing-btn" onclick="selTiming(this,'休憩')">休憩</button>
+        <button class="timing-btn" onclick="selTiming(this,'その他')">その他</button>
+      </div>
+      <div class="date-row">
+        <input type="date" id="med-date-input">
+      </div>
+      <div class="input-row">
+        <input type="number" id="med-min-input" min="1" max="120" placeholder="分">
+        <span class="unit">分</span>
+        <button class="submit-btn" onclick="addMeditation()">記録</button>
+      </div>
+      <div class="msg" id="med-msg"></div>
+    </div>
+
+    <div id="history-section" style="display:none">
+      <div class="lbl" style="margin-bottom:10px">履歴（最近5件）</div>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- STEPPER -->
+  <div id="pane-step" style="display:none">
+    <div class="motive-banner">
+      <div class="motive-title">やめない理由</div>
+      <div class="motive-line">感情爆発しない性格になる</div>
+      <div class="motive-line sub">2026年5月24日を忘れない</div>
+    </div>
+
+    <div class="step-content">
+      <div class="streak-center">
+        <div class="streak-label">継続中</div>
+        <div class="streak-num" id="streak-num">0</div>
+        <div class="streak-unit">日連続</div>
+      </div>
+
+      <div class="step-cards">
+        <div class="step-card">
+          <div class="step-card-label">総積み上げ</div>
+          <div class="step-card-val" id="total-step-display">0時間00分</div>
+        </div>
+        <div class="step-card">
+          <div class="step-card-label">実施日数</div>
+          <div class="step-card-val" id="step-days-display">0<span>日</span></div>
+        </div>
+      </div>
+
+      <div class="chain-box">
+        <div class="lbl-blue" style="margin-bottom:12px">直近14日</div>
+        <div class="chain-bars" id="chain-bars"></div>
+      </div>
+
+      <div class="today-step todo" id="today-step-card">
+        <div>
+          <div class="ts-label">今日</div>
+          <div class="ts-val todo" id="today-step-val">未記録</div>
+        </div>
+        <div class="ts-remain" id="today-step-remain">あと5分</div>
+      </div>
+
+      <div class="step-input-box">
+        <div class="lbl-blue">記録する</div>
+        <div class="date-row" style="margin-bottom:12px">
+          <input type="date" id="step-date-input" class="blue-date">
+        </div>
+        <div class="min-btns">
+          <button class="min-btn sel" onclick="selMin(this,'5')">5分</button>
+          <button class="min-btn" onclick="selMin(this,'10')">10分</button>
+          <button class="min-btn" onclick="selMin(this,'15')">15分</button>
+          <button class="min-btn" onclick="selMin(this,'20')">20分</button>
+          <input type="number" id="step-custom" class="blue-input" min="1" placeholder="他" oninput="customMin(this)">
+        </div>
+        <button class="step-submit" onclick="addStepper()">やった</button>
+        <div class="msg" id="step-msg" style="text-align:center;margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let selectedTiming = null;
+let selectedStepMin = '5';
+
+function getData(k, def) {
+  try { const v = localStorage.getItem(k); return v !== null ? JSON.parse(v) : def; }
+  catch { return def; }
+}
+function setData(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+
+function todayStr() { return new Date().toISOString().slice(0,10); }
+
+function fhm(min) {
+  const h = Math.floor(min/60), m = min%60;
+  if (h===0) return m+'分';
+  if (m===0) return h+'時間';
+  return h+'時間'+m+'分';
+}
+function fhmFull(min) {
+  const h = Math.floor(min/60), m = min%60;
+  return h+'時間'+String(m).padStart(2,'0')+'分';
+}
+
+// Set date inputs to today on load
+function initDateInputs() {
+  const t = todayStr();
+  document.getElementById('med-date-input').value = t;
+  document.getElementById('step-date-input').value = t;
+}
+
+function showTab(t) {
+  document.getElementById('pane-med').style.display = t==='med' ? '' : 'none';
+  document.getElementById('pane-step').style.display = t==='step' ? '' : 'none';
+  document.getElementById('tab-med').className = 'tab' + (t==='med' ? ' active' : '');
+  document.getElementById('tab-step').className = 'tab' + (t==='step' ? ' active blue' : '');
+}
+
+function selTiming(btn, val) {
+  selectedTiming = val;
+  document.querySelectorAll('.timing-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+
+function selMin(btn, val) {
+  selectedStepMin = val;
+  document.querySelectorAll('.min-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  document.getElementById('step-custom').value = '';
+}
+function customMin(input) {
+  selectedStepMin = input.value;
+  document.querySelectorAll('.min-btn').forEach(b => b.classList.remove('sel'));
+}
+
+function addMeditation() {
+  const mins = parseInt(document.getElementById('med-min-input').value);
+  const date = document.getElementById('med-date-input').value;
+  if (!selectedTiming || !mins || mins <= 0 || !date) {
+    showMsg('med-msg', 'タイミング・日付・分数を入力してください', false);
+    return;
+  }
+  const sessions = getData('med_sessions', []);
+  sessions.push({ date, timing: selectedTiming, minutes: mins });
+  // sort by date
+  sessions.sort((a,b) => a.date.localeCompare(b.date));
+  setData('med_sessions', sessions);
+  if (!getData('med_start', null)) setData('med_start', date);
+
+  selectedTiming = null;
+  document.querySelectorAll('.timing-btn').forEach(b => b.classList.remove('sel'));
+  document.getElementById('med-min-input').value = '';
+  document.getElementById('med-date-input').value = todayStr();
+  showMsg('med-msg', date+'  +'+mins+'分 記録しました', true);
+  renderMed();
+}
+
+function addStepper() {
+  const mins = parseInt(selectedStepMin);
+  const date = document.getElementById('step-date-input').value;
+  if (!mins || mins <= 0 || !date) return;
+  const sessions = getData('step_sessions', []);
+  sessions.push({ date, minutes: mins });
+  sessions.sort((a,b) => a.date.localeCompare(b.date));
+  setData('step_sessions', sessions);
+  document.getElementById('step-date-input').value = todayStr();
+  showMsg('step-msg', date+'  '+mins+'分 記録しました', true);
+  renderStep();
+}
+
+function showMsg(id, text, ok) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.style.color = ok ? 'var(--green)' : 'var(--red)';
+  setTimeout(() => { el.textContent = ''; }, 3000);
+}
+
+function renderMed() {
+  const sessions = getData('med_sessions', []);
+  const startDate = getData('med_start', null);
+  const GOAL = 30 * 60, DAILY = 30;
+  const total = sessions.reduce((s,x) => s+x.minutes, 0);
+  const remaining = Math.max(0, GOAL - total);
+  const pct = Math.min(100, total/GOAL*100);
+  const t = todayStr();
+  const todayMin = sessions.filter(s=>s.date===t).reduce((a,b)=>a+b.minutes,0);
+
+  document.getElementById('remaining-display').textContent = fhmFull(remaining);
+  document.getElementById('pct-display').textContent = pct.toFixed(1)+'%';
+  document.getElementById('main-bar').style.width = pct+'%';
+  document.getElementById('done-display').textContent = fhmFull(total)+' 完了';
+  document.getElementById('today-med-val').textContent = todayMin+' / '+DAILY+'分'+(todayMin>=DAILY?' ✓':'');
+  document.getElementById('today-med-val').className = 'today-val '+(todayMin>=DAILY?'done':'going');
+  document.getElementById('today-bar').style.width = Math.min(100,(todayMin/DAILY)*100)+'%';
+  document.getElementById('today-bar').style.background = todayMin>=DAILY ? 'var(--green)' : 'var(--gold)';
+
+  let weeksPassed = 0;
+  if (startDate) {
+    const elapsed = (new Date(t+'T00:00:00') - new Date(startDate+'T00:00:00')) / 86400000;
+    weeksPassed = Math.floor(elapsed/7);
+    const expected = Math.min(GOAL, (elapsed+1)*DAILY);
+    const diff = total - expected;
+    const el = document.getElementById('pace-display');
+    if (diff >= 0) { el.textContent = '+'+fhm(Math.round(diff))+' 良好'; el.className = 'pace-good'; }
+    else { el.textContent = fhm(Math.round(-diff))+' 遅れ'; el.className = 'pace-behind'; }
+  }
+  const dots = document.getElementById('week-dots');
+  dots.innerHTML = '';
+  for (let i=0;i<8;i++) {
+    const d = document.createElement('div');
+    d.className = 'wdot '+(i<weeksPassed?'done':'todo');
+    d.textContent = i+1;
+    dots.appendChild(d);
+  }
+
+  const hist = document.getElementById('history-list');
+  const sec = document.getElementById('history-section');
+  if (sessions.length > 0) {
+    sec.style.display = '';
+    hist.innerHTML = [...sessions].reverse().slice(0,5).map(s =>
+      `<div class="hist-row"><span class="hist-date">${s.date}</span><span class="hist-timing">${s.timing}</span><span class="hist-min">${s.minutes}分</span></div>`
+    ).join('');
+  }
+}
+
+function renderStep() {
+  const sessions = getData('step_sessions', []);
+  const dates = [...new Set(sessions.map(s=>s.date))].sort();
+  const t = todayStr();
+
+  let streak = 0;
+  let check = new Date();
+  while (true) {
+    const d = check.toISOString().slice(0,10);
+    if (dates.includes(d)) { streak++; check.setDate(check.getDate()-1); }
+    else break;
+  }
+
+  const totalMin = sessions.reduce((s,x) => s+x.minutes, 0);
+  const todayMin = sessions.filter(s=>s.date===t).reduce((a,b)=>a+b.minutes,0);
+  const todayDone = todayMin >= 5;
+
+  document.getElementById('streak-num').textContent = streak;
+  document.getElementById('total-step-display').textContent = fhmFull(totalMin);
+  document.getElementById('step-days-display').innerHTML = dates.length+'<span>日</span>';
+
+  const card = document.getElementById('today-step-card');
+  card.className = 'today-step '+(todayDone?'done':'todo');
+  const val = document.getElementById('today-step-val');
+  val.className = 'ts-val '+(todayDone?'done':'todo');
+  if (todayDone) { val.textContent = todayMin+'分 ✓'; document.getElementById('today-step-remain').textContent = ''; }
+  else if (todayMin > 0) { val.textContent = todayMin+'分 / 5分'; document.getElementById('today-step-remain').textContent = 'あと'+(5-todayMin)+'分'; }
+  else { val.textContent = '未記録'; document.getElementById('today-step-remain').textContent = 'あと5分'; }
+
+  const last14 = [];
+  for (let i=13;i>=0;i--) { const d=new Date(); d.setDate(d.getDate()-i); last14.push(d.toISOString().slice(0,10)); }
+  const chain = document.getElementById('chain-bars');
+  chain.innerHTML = '';
+  last14.forEach(d => {
+    const done = dates.includes(d);
+    const isT = d===t;
+    const dayMin = sessions.filter(s=>s.date===d).reduce((a,b)=>a+b.minutes,0);
+    const col = document.createElement('div');
+    col.className = 'chain-col';
+    const bar = document.createElement('div');
+    const barH = done ? Math.max(12, Math.min(44, dayMin*2)) : 12;
+    bar.className = 'chain-bar '+(done?(isT?'done istoday':'done'):'empty');
+    bar.style.height = barH+'px';
+    const lbl = document.createElement('div');
+    lbl.className = 'chain-day'+(isT?' istoday':'');
+    lbl.textContent = new Date(d+'T00:00:00').getDate();
+    col.appendChild(bar); col.appendChild(lbl); chain.appendChild(col);
+  });
+}
+
+initDateInputs();
+renderMed();
+renderStep();
+</script>
+</body>
+</html>
